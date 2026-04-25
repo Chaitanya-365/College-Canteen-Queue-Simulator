@@ -42,6 +42,27 @@
 </head>
 <body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-4 md:p-8">
     <div class="max-w-6xl mx-auto">
+        <!-- Navigation Header -->
+        <nav class="bg-white rounded-2xl card-shadow p-4 mb-8">
+            <div class="flex flex-wrap justify-between items-center">
+                <div class="flex items-center space-x-2 mb-2 md:mb-0">
+                    <i class="fa fa-graduation-cap text-2xl text-primary"></i>
+                    <span class="font-bold text-dark">Canteen Simulator</span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <a href="../login.html" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors text-sm">
+                        <i class="fa fa-sign-in mr-2"></i>Login
+                    </a>
+                    <a href="../register.html" class="px-4 py-2 bg-secondary text-white rounded-lg hover:bg-secondary/90 transition-colors text-sm">
+                        <i class="fa fa-user-plus mr-2"></i>Register
+                    </a>
+                    <a href="../feedback.html" class="px-4 py-2 bg-warning text-white rounded-lg hover:bg-warning/90 transition-colors text-sm">
+                        <i class="fa fa-comments mr-2"></i>Feedback
+                    </a>
+                </div>
+            </div>
+        </nav>
+
         <header class="text-center mb-10">
             <h1 class="text-[clamp(2rem,5vw,3.5rem)] font-bold text-dark mb-2">🍕 College Canteen Queue Simulator</h1>
             <p class="text-gray-600 text-lg">Plan your meal breaks with real-time queue estimates</p>
@@ -335,6 +356,133 @@
             queueChart.data.labels = timePoints;
             queueChart.data.datasets[0].data = queueSizes;
             queueChart.update();
+        }
+
+        // Session management
+        let sessionTimeout;
+        let currentUser = null;
+
+        // Check if user is logged in
+        function checkAuthentication() {
+            const sessionData = localStorage.getItem('userSession') || sessionStorage.getItem('userSession');
+            
+            if (!sessionData) {
+                showMessage('Authentication Required!', 'Please login to access the simulator', 'error');
+                setTimeout(() => {
+                    window.location.href = '../login.html';
+                }, 2000);
+                return false;
+            }
+            
+            currentUser = JSON.parse(sessionData);
+            return true;
+        }
+
+        // Reset session timeout on user activity
+        function resetSessionTimeout() {
+            clearTimeout(sessionTimeout);
+            
+            sessionTimeout = setTimeout(() => {
+                // Clear session after 1 minute of inactivity
+                localStorage.removeItem('userSession');
+                sessionStorage.removeItem('userSession');
+                showMessage('Session Expired!', 'Your session has expired due to inactivity. Please login again.', 'error');
+                
+                // Redirect to login after 2 seconds
+                setTimeout(() => {
+                    window.location.href = '../login.html';
+                }, 2000);
+            }, 60000); // 1 minute = 60000ms
+        }
+
+        // Track user activity for session timeout
+        ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart', 'click'].forEach(event => {
+            document.addEventListener(event, resetSessionTimeout, true);
+        });
+
+        // Show user info in navigation
+        function displayUserInfo() {
+            if (currentUser) {
+                const navDiv = document.querySelector('nav .flex.justify-between');
+                const userInfo = document.createElement('div');
+                userInfo.className = 'flex items-center space-x-2 text-sm';
+                userInfo.innerHTML = `
+                    <span class="text-gray-600">Welcome, <span class="font-medium text-primary">${currentUser.firstName}</span></span>
+                    <span class="text-gray-400">|</span>
+                    <span class="text-gray-500">${currentUser.studentId}</span>
+                    <button onclick="logout()" class="text-red-500 hover:text-red-700 transition-colors">
+                        <i class="fa fa-sign-out"></i> Logout
+                    </button>
+                `;
+                navDiv.appendChild(userInfo);
+            }
+        }
+
+        // Logout function
+        function logout() {
+            localStorage.removeItem('userSession');
+            sessionStorage.removeItem('userSession');
+            clearTimeout(sessionTimeout);
+            showMessage('Logged Out!', 'You have been successfully logged out', 'success');
+            setTimeout(() => {
+                window.location.href = '../login.html';
+            }, 1500);
+        }
+
+        // Show message function
+        function showMessage(title, text, type) {
+            // Create message element if it doesn't exist
+            let messageDiv = document.getElementById('message');
+            if (!messageDiv) {
+                messageDiv = document.createElement('div');
+                messageDiv.id = 'message';
+                messageDiv.className = 'fixed top-4 right-4 max-w-sm hidden';
+                messageDiv.innerHTML = `
+                    <div class="bg-white rounded-lg shadow-lg p-4 border-l-4">
+                        <div class="flex items-center">
+                            <i class="fa text-2xl mr-3"></i>
+                            <div>
+                                <p class="font-semibold" id="messageTitle">Success!</p>
+                                <p class="text-sm text-gray-600" id="messageText">Message</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(messageDiv);
+            }
+            
+            const messageTitle = document.getElementById('messageTitle');
+            const messageText = document.getElementById('messageText');
+            const icon = messageDiv.querySelector('i');
+            const borderDiv = messageDiv.querySelector('.border-l-4');
+            
+            messageTitle.textContent = title;
+            messageText.textContent = text;
+            
+            // Reset classes
+            icon.className = 'fa text-2xl mr-3';
+            borderDiv.className = 'bg-white rounded-lg shadow-lg p-4 border-l-4';
+            
+            if (type === 'success') {
+                icon.classList.add('fa-check-circle', 'text-green-500');
+                borderDiv.classList.add('border-green-500');
+            } else {
+                icon.classList.add('fa-exclamation-circle', 'text-red-500');
+                borderDiv.classList.add('border-red-500');
+            }
+            
+            messageDiv.classList.remove('hidden');
+            
+            // Hide after 3 seconds
+            setTimeout(() => {
+                messageDiv.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Initialize authentication and session
+        if (checkAuthentication()) {
+            displayUserInfo();
+            resetSessionTimeout();
         }
 
         // Initial simulation

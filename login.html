@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - College Canteen Queue Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        secondary: '#10b981',
+                        warning: '#f59e0b',
+                        danger: '#ef4444',
+                        light: '#f3f4f6',
+                        dark: '#1f2937'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="tailwindcss">
+        @layer utilities {
+            .card-shadow {
+                box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-4 md:p-8">
+    <div class="max-w-md mx-auto">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <div class="mb-4">
+                <i class="fa fa-graduation-cap text-5xl text-primary"></i>
+            </div>
+            <h1 class="text-3xl font-bold text-dark mb-2">Welcome Back</h1>
+            <p class="text-gray-600">Login to access the Canteen Queue Simulator</p>
+        </header>
+
+        <!-- Login Form -->
+        <div class="bg-white rounded-3xl card-shadow p-8">
+            <form id="loginForm" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="fa fa-user mr-2"></i>Email Address
+                    </label>
+                    <input type="email" id="email" required 
+                           class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                           placeholder="student@college.edu">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="fa fa-lock mr-2"></i>Password
+                    </label>
+                    <div class="relative">
+                        <input type="password" id="password" required 
+                               class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                               placeholder="Enter your password">
+                        <button type="button" id="togglePassword" 
+                                class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700">
+                            <i class="fa fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <label class="flex items-center">
+                        <input type="checkbox" id="remember" class="mr-2 rounded text-primary focus:ring-primary">
+                        <span class="text-sm text-gray-600">Remember me</span>
+                    </label>
+                    <a href="#" class="text-sm text-primary hover:underline">Forgot password?</a>
+                </div>
+
+                <button type="submit" 
+                        class="w-full bg-primary hover:bg-primary/90 text-white font-bold py-3 px-6 rounded-xl transition-all duration-300 hover:scale-[1.02]">
+                    <i class="fa fa-sign-in mr-2"></i>Login
+                </button>
+            </form>
+
+            <!-- Social Login -->
+            <div class="mt-6">
+                <div class="relative">
+                    <div class="absolute inset-0 flex items-center">
+                        <div class="w-full border-t border-gray-300"></div>
+                    </div>
+                    <div class="relative flex justify-center text-sm">
+                        <span class="px-2 bg-white text-gray-500">Or continue with</span>
+                    </div>
+                </div>
+
+                <div class="mt-4 grid grid-cols-2 gap-3">
+                    <button class="flex justify-center items-center px-4 py-2 border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors">
+                        <i class="fa fa-google text-red-500 mr-2"></i>
+                        <span class="text-sm font-medium">Google</span>
+                    </button>
+                    <button class="flex justify-center items-center px-4 py-2 border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors">
+                        <i class="fa fa-github text-gray-800 mr-2"></i>
+                        <span class="text-sm font-medium">GitHub</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Register Link -->
+            <div class="mt-8 text-center">
+                <p class="text-sm text-gray-600">
+                    Don't have an account? 
+                    <a href="register.html" class="text-primary font-medium hover:underline">Sign up here</a>
+                </p>
+            </div>
+        </div>
+
+        <!-- Back to Simulator -->
+        <div class="mt-6 text-center">
+            <a href="canteenqueuesimulator/index.html" 
+               class="text-sm text-gray-600 hover:text-primary transition-colors">
+                <i class="fa fa-arrow-left mr-2"></i>Back to Simulator
+            </a>
+        </div>
+    </div>
+
+    <!-- Success/Error Messages -->
+    <div id="message" class="fixed top-4 right-4 max-w-sm hidden">
+        <div class="bg-white rounded-lg shadow-lg p-4 border-l-4">
+            <div class="flex items-center">
+                <i class="fa fa-check-circle text-2xl mr-3"></i>
+                <div>
+                    <p class="font-semibold" id="messageTitle">Success!</p>
+                    <p class="text-sm text-gray-600" id="messageText">Login successful</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Toggle password visibility
+        document.getElementById('togglePassword').addEventListener('click', function() {
+            const passwordInput = document.getElementById('password');
+            const icon = this.querySelector('i');
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                passwordInput.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        });
+
+        // Session timeout variables
+        let sessionTimeout;
+        let lastActivity = Date.now();
+
+        // Reset session timeout on user activity
+        function resetSessionTimeout() {
+            clearTimeout(sessionTimeout);
+            lastActivity = Date.now();
+            
+            sessionTimeout = setTimeout(() => {
+                // Clear session after 1 minute of inactivity
+                localStorage.removeItem('userSession');
+                sessionStorage.removeItem('userSession');
+                showMessage('Session Expired!', 'Please login again', 'error');
+                
+                // Redirect to login after 2 seconds
+                setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 2000);
+            }, 60000); // 1 minute = 60000ms
+        }
+
+        // Track user activity
+        ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart', 'click'].forEach(event => {
+            document.addEventListener(event, resetSessionTimeout, true);
+        });
+
+        // Handle login form submission
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const remember = document.getElementById('remember').checked;
+            
+            // Get registered users from localStorage
+            const registeredUsers = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+            
+            // Find user by email
+            const user = registeredUsers.find(u => u.email === email);
+            
+            if (!user) {
+                showMessage('Error!', 'No account found with this email. Please register first.', 'error');
+                return;
+            }
+            
+            // In a real app, you'd hash and compare passwords properly
+            // For demo, we'll store password in localStorage (NOT SECURE for production)
+            const userPasswords = JSON.parse(localStorage.getItem('userPasswords') || '{}');
+            const storedPassword = userPasswords[email];
+            
+            if (!storedPassword || storedPassword !== password) {
+                showMessage('Error!', 'Incorrect password. Please try again.', 'error');
+                return;
+            }
+            
+            // Store login session with activity tracking
+            const sessionData = {
+                email: email,
+                firstName: user.firstName,
+                lastName: user.lastName,
+                studentId: user.studentId,
+                department: user.department,
+                loginTime: new Date().toISOString(),
+                lastActivity: Date.now(),
+                remember: remember
+            };
+            
+            if (remember) {
+                localStorage.setItem('userSession', JSON.stringify(sessionData));
+            } else {
+                sessionStorage.setItem('userSession', JSON.stringify(sessionData));
+            }
+            
+            // Start session timeout
+            resetSessionTimeout();
+            
+            showMessage('Success!', `Welcome back, ${user.firstName}! Redirecting...`, 'success');
+            
+            // Redirect to simulator after 2 seconds
+            setTimeout(() => {
+                window.location.href = 'canteenqueuesimulator/index.html';
+            }, 2000);
+        });
+
+        // Show message function
+        function showMessage(title, text, type) {
+            const messageDiv = document.getElementById('message');
+            const messageTitle = document.getElementById('messageTitle');
+            const messageText = document.getElementById('messageText');
+            const icon = messageDiv.querySelector('i');
+            const borderDiv = messageDiv.querySelector('.border-l-4');
+            
+            messageTitle.textContent = title;
+            messageText.textContent = text;
+            
+            // Reset classes
+            icon.className = 'fa text-2xl mr-3';
+            borderDiv.className = 'bg-white rounded-lg shadow-lg p-4 border-l-4';
+            
+            if (type === 'success') {
+                icon.classList.add('fa-check-circle', 'text-green-500');
+                borderDiv.classList.add('border-green-500');
+            } else {
+                icon.classList.add('fa-exclamation-circle', 'text-red-500');
+                borderDiv.classList.add('border-red-500');
+            }
+            
+            messageDiv.classList.remove('hidden');
+            
+            // Hide after 3 seconds
+            setTimeout(() => {
+                messageDiv.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Check if user is already logged in
+        window.addEventListener('load', function() {
+            const sessionData = localStorage.getItem('userSession') || sessionStorage.getItem('userSession');
+            if (sessionData) {
+                const user = JSON.parse(sessionData);
+                showMessage('Welcome back!', `Logged in as ${user.email}`, 'success');
+            }
+        });
+    </script>
+</body>
+</html>
