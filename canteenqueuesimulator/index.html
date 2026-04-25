@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canteen Queue Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        secondary: '#10b981',
+                        warning: '#f59e0b',
+                        danger: '#ef4444',
+                        light: '#f3f4f6',
+                        dark: '#1f2937'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .card-shadow {
+                box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            }
+            .input-slider {
+                @apply w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-primary;
+            }
+            .preset-btn {
+                @apply px-4 py-2 rounded-full font-medium transition-all duration-300 hover:scale-105;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-4 md:p-8">
+    <div class="max-w-6xl mx-auto">
+        <header class="text-center mb-10">
+            <h1 class="text-[clamp(2rem,5vw,3.5rem)] font-bold text-dark mb-2">🍕 College Canteen Queue Simulator</h1>
+            <p class="text-gray-600 text-lg">Plan your meal breaks with real-time queue estimates</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Input Section -->
+            <div class="lg:col-span-1 bg-white rounded-3xl card-shadow p-6">
+                <h2 class="text-xl font-bold mb-6 text-dark">Queue Parameters</h2>
+                
+                <!-- Preset Buttons -->
+                <div class="mb-8">
+                    <h3 class="text-sm font-semibold text-gray-500 mb-3">Quick Presets</h3>
+                    <div class="flex flex-wrap gap-2">
+                        <button id="breakfast" class="preset-btn bg-amber-100 text-amber-700 hover:bg-amber-200">
+                            <i class="fa fa-coffee mr-1"></i> Breakfast Rush
+                        </button>
+                        <button id="lunch" class="preset-btn bg-red-100 text-red-700 hover:bg-red-200">
+                            <i class="fa fa-cutlery mr-1"></i> Lunch Peak
+                        </button>
+                        <button id="evening" class="preset-btn bg-purple-100 text-purple-700 hover:bg-purple-200">
+                            <i class="fa fa-sun-o mr-1"></i> Evening Snacks
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Input Sliders -->
+                <div class="space-y-6">
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <label class="text-sm font-medium text-gray-700">Students in Queue</label>
+                            <span id="studentsValue" class="text-sm font-bold text-primary">50</span>
+                        </div>
+                        <input type="range" id="students" min="10" max="200" value="50" class="input-slider">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <label class="text-sm font-medium text-gray-700">Serving Counters</label>
+                            <span id="countersValue" class="text-sm font-bold text-primary">3</span>
+                        </div>
+                        <input type="range" id="counters" min="1" max="10" value="3" class="input-slider">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <label class="text-sm font-medium text-gray-700">Avg Serving Time (sec)</label>
+                            <span id="servingValue" class="text-sm font-bold text-primary">60</span>
+                        </div>
+                        <input type="range" id="serving" min="30" max="180" value="60" class="input-slider">
+                    </div>
+                </div>
+
+                <button id="simulate" class="w-full mt-8 bg-primary hover:bg-primary/90 text-white font-bold py-3 px-6 rounded-xl transition-all duration-300 hover:scale-[1.02]">
+                    <i class="fa fa-refresh mr-2"></i> Run Simulation
+                </button>
+            </div>
+
+            <!-- Results Section -->
+            <div class="lg:col-span-2 space-y-8">
+                <!-- Result Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white rounded-3xl card-shadow p-6 transform transition-all duration-500 hover:scale-105">
+                        <div class="flex items-center mb-4">
+                            <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-primary">
+                                <i class="fa fa-clock-o text-xl"></i>
+                            </div>
+                            <h3 class="ml-3 text-sm font-semibold text-gray-500">Est. Wait Time</h3>
+                        </div>
+                        <p id="waitTime" class="text-3xl font-bold text-dark">17 mins</p>
+                    </div>
+
+                    <div class="bg-white rounded-3xl card-shadow p-6 transform transition-all duration-500 hover:scale-105">
+                        <div class="flex items-center mb-4">
+                            <div class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center text-secondary">
+                                <i class="fa fa-hourglass-half text-xl"></i>
+                            </div>
+                            <h3 class="ml-3 text-sm font-semibold text-gray-500">Total Process Time</h3>
+                        </div>
+                        <p id="totalTime" class="text-3xl font-bold text-dark">17 mins</p>
+                    </div>
+
+                    <div class="bg-white rounded-3xl card-shadow p-6 transform transition-all duration-500 hover:scale-105">
+                        <div class="flex items-center mb-4">
+                            <div id="crowdIcon" class="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center text-warning">
+                                <i class="fa fa-users text-xl"></i>
+                            </div>
+                            <h3 class="ml-3 text-sm font-semibold text-gray-500">Crowd Level</h3>
+                        </div>
+                        <p id="crowdLevel" class="text-3xl font-bold text-warning">Medium</p>
+                    </div>
+                </div>
+
+                <!-- Chart Section -->
+                <div class="bg-white rounded-3xl card-shadow p-6">
+                    <h2 class="text-xl font-bold mb-6 text-dark">Queue Timeline</h2>
+                    <div class="w-full h-80">
+                        <canvas id="queueChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize chart
+        const ctx = document.getElementById('queueChart').getContext('2d');
+        let queueChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Students Remaining in Queue',
+                    data: [],
+                    backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                    borderColor: 'rgba(59, 130, 246, 1)',
+                    borderWidth: 3,
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Students'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Time (minutes)'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Get DOM elements
+        const studentsInput = document.getElementById('students');
+        const countersInput = document.getElementById('counters');
+        const servingInput = document.getElementById('serving');
+        const studentsValue = document.getElementById('studentsValue');
+        const countersValue = document.getElementById('countersValue');
+        const servingValue = document.getElementById('servingValue');
+        const simulateBtn = document.getElementById('simulate');
+        const breakfastBtn = document.getElementById('breakfast');
+        const lunchBtn = document.getElementById('lunch');
+        const eveningBtn = document.getElementById('evening');
+        const waitTimeEl = document.getElementById('waitTime');
+        const totalTimeEl = document.getElementById('totalTime');
+        const crowdLevelEl = document.getElementById('crowdLevel');
+        const crowdIcon = document.getElementById('crowdIcon');
+
+        // Update slider values
+        studentsInput.addEventListener('input', () => {
+            studentsValue.textContent = studentsInput.value;
+        });
+        countersInput.addEventListener('input', () => {
+            countersValue.textContent = countersInput.value;
+        });
+        servingInput.addEventListener('input', () => {
+            servingValue.textContent = servingInput.value;
+        });
+
+        // Preset scenarios
+        breakfastBtn.addEventListener('click', () => {
+            studentsInput.value = 75;
+            countersInput.value = 4;
+            servingInput.value = 45;
+            updateSliderDisplays();
+            runSimulation();
+        });
+
+        lunchBtn.addEventListener('click', () => {
+            studentsInput.value = 150;
+            countersInput.value = 5;
+            servingInput.value = 75;
+            updateSliderDisplays();
+            runSimulation();
+        });
+
+        eveningBtn.addEventListener('click', () => {
+            studentsInput.value = 30;
+            countersInput.value = 2;
+            servingInput.value = 50;
+            updateSliderDisplays();
+            runSimulation();
+        });
+
+        function updateSliderDisplays() {
+            studentsValue.textContent = studentsInput.value;
+            countersValue.textContent = countersInput.value;
+            servingValue.textContent = servingInput.value;
+        }
+
+        // Add random variation button
+        simulateBtn.addEventListener('click', () => {
+            // Add small random variation (±10%)
+            const students = parseInt(studentsInput.value);
+            const counters = parseInt(countersInput.value);
+            const serving = parseInt(servingInput.value);
+            
+            const randomStudents = Math.max(10, Math.min(200, Math.floor(students * (0.9 + Math.random() * 0.2))));
+            const randomServing = Math.max(30, Math.min(180, Math.floor(serving * (0.9 + Math.random() * 0.2))));
+            
+            studentsInput.value = randomStudents;
+            servingInput.value = randomServing;
+            updateSliderDisplays();
+            runSimulation();
+        });
+
+        // Main simulation function
+        function runSimulation() {
+            const students = parseInt(studentsInput.value);
+            const counters = parseInt(countersInput.value);
+            const servingTimeSec = parseInt(servingInput.value);
+            
+            // Calculate accurate waiting time (queuing theory M/M/c model approximation)
+            const avgStudentsPerCounter = Math.ceil(students / counters);
+            const waitingTimeSec = (avgStudentsPerCounter - 1) * servingTimeSec;
+            const totalProcessTimeSec = avgStudentsPerCounter * servingTimeSec;
+            
+            const waitingTimeMin = (waitingTimeSec / 60).toFixed(1);
+            const totalProcessTimeMin = (totalProcessTimeSec / 60).toFixed(1);
+            
+            // Determine crowd level
+            let crowdLevel, crowdColor, iconBgColor;
+            const studentsPerCounter = students / counters;
+            if (studentsPerCounter < 20) {
+                crowdLevel = "Low";
+                crowdColor = "text-secondary";
+                iconBgColor = "bg-green-100 text-secondary";
+            } else if (studentsPerCounter < 40) {
+                crowdLevel = "Medium";
+                crowdColor = "text-warning";
+                iconBgColor = "bg-yellow-100 text-warning";
+            } else {
+                crowdLevel = "High";
+                crowdColor = "text-danger";
+                iconBgColor = "bg-red-100 text-danger";
+            }
+            
+            // Update display elements
+            waitTimeEl.textContent = `${waitingTimeMin} mins`;
+            totalTimeEl.textContent = `${totalProcessTimeMin} mins`;
+            crowdLevelEl.textContent = crowdLevel;
+            crowdLevelEl.className = `text-3xl font-bold ${crowdColor}`;
+            crowdIcon.className = `w-12 h-12 rounded-full ${iconBgColor} flex items-center justify-center`;
+            
+            // Generate chart data
+            generateChartData(students, counters, servingTimeSec);
+        }
+
+        function generateChartData(students, counters, servingTimeSec) {
+            const timePoints = [];
+            const queueSizes = [];
+            let currentStudents = students;
+            let time = 0;
+            const timeStep = 30; // Sample every 30 seconds for smooth chart
+            
+            // Track when each counter will be free
+            const counterFreeTimes = Array(counters).fill(0);
+            
+            // Simulate queue processing accurately
+            while (currentStudents > 0 || time < Math.max(...counterFreeTimes)) {
+                timePoints.push((time / 60).toFixed(1)); // convert to minutes
+                queueSizes.push(currentStudents);
+                
+                // Assign students to free counters
+                for (let i = 0; i < counters && currentStudents > 0; i++) {
+                    if (counterFreeTimes[i] <= time) {
+                        counterFreeTimes[i] = time + servingTimeSec;
+                        currentStudents--;
+                    }
+                }
+                
+                time += timeStep;
+            }
+            
+            // Add final point
+            const totalTime = Math.max(...counterFreeTimes);
+            timePoints.push((totalTime / 60).toFixed(1));
+            queueSizes.push(0);
+            
+            // Update chart
+            queueChart.data.labels = timePoints;
+            queueChart.data.datasets[0].data = queueSizes;
+            queueChart.update();
+        }
+
+        // Initial simulation
+        runSimulation();
+    </script>
+</body>
+</html>
